@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>R0X STUDi0 HQ</title>
+  <link rel="icon" type="image/x-icon" href="assets/r0x_studio.ico?v=1" />
   <style>
     :root {
       --bg: #030405;
@@ -82,7 +83,9 @@
       position: absolute;
       top: 38px;
       right: 0;
-      width: 248px;
+      width: 264px;
+      max-height: calc(100vh - 60px);
+      overflow-y: auto;
       background: rgba(6, 9, 10, 0.97);
       border: 1px solid var(--mint);
       box-shadow: 0 12px 32px rgba(0,0,0,0.75), 0 0 18px rgba(196,255,189,0.14);
@@ -108,6 +111,17 @@
     }
     #dash-menu button:hover, #dash-menu a:hover {
       border-color: var(--mint); color: var(--mint); background: #121E1F;
+    }
+    #dash-menu button.dm-active {
+      border-color: var(--mint); color: var(--mint);
+      background: rgba(196,255,189,0.14);
+      box-shadow: 0 0 10px rgba(196,255,189,0.16);
+    }
+    .dm-row { display: flex; gap: 4px; }
+    .dm-row button { flex: 1; text-align: center !important; padding: 5px 4px !important; font-size: 10px !important; }
+    .dm-meta {
+      font-size: 9.5px; color: var(--muted); padding: 2px 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     button, select, input {
       font-family: inherit;
@@ -305,12 +319,31 @@
         <button id="btn-dash">DASHBOARD ▾</button>
         <button id="btn-overlay" title="Shortcut: F">OBS MODE (F)</button>
         <div id="dash-menu">
+          <div class="dm-hdr">Mood Lighting</div>
+          <div class="dm-row">
+            <button id="dm-mood-chill" data-mood="chill">CHILL</button>
+            <button id="dm-mood-crunch" data-mood="crunch">CRUNCH</button>
+            <button id="dm-mood-overdrive" data-mood="overdrive">OVERDRIVE</button>
+          </div>
           <div class="dm-hdr">Squad Actions</div>
           <button id="dm-huddle">📣 Call All Units to Boss</button>
           <button id="dm-all-work">⚡ Set All → Working</button>
           <button id="dm-all-done">★ Set All → Done (Stage Clear)</button>
           <button id="dm-all-idle">↺ Reset All → Idle</button>
           <button id="dm-boss-msg">💬 Edit Boss Speech Bubble</button>
+          <div class="dm-hdr">GitHub Auto-Sync</div>
+          <div class="dm-meta mono" id="dm-repo-label">Repo: tbaby10k/r0x-studio-hq</div>
+          <div class="dm-row">
+            <button id="dm-gh-sync">↻ Sync Now</button>
+            <button id="dm-gh-repo">⚙ Set Repo</button>
+          </div>
+          <div class="dm-hdr">OBS &amp; Backup Tools</div>
+          <button id="dm-copy-obs">📋 Copy OBS URL</button>
+          <div class="dm-row">
+            <button id="dm-export">⬇ Export</button>
+            <button id="dm-import">⬆ Import</button>
+          </div>
+          <button id="dm-reset">↺ Reset to Default</button>
           <div class="dm-hdr">Display Toggles</div>
           <button id="dm-toggle-ticker">▸ Toggle Live Feed Ticker</button>
           <button id="dm-toggle-hud">▸ Toggle Top-Right HUD Chips</button>
@@ -319,6 +352,7 @@
           <a href="https://github.com/tbaby10k" target="_blank">↗ GitHub (tbaby10k)</a>
           <a href="https://developers.tripo3d.ai/en/pricing" target="_blank">↗ Tripo 3D Credits</a>
         </div>
+        <input type="file" id="import-file" accept=".json,application/json" style="display:none" />
       </div>
     </header>
 
@@ -489,6 +523,48 @@
     let liveConnected = false;
     let t = 0;
 
+    // Mood Lighting Presets (saved in localStorage)
+    const MOODS = {
+      chill:     { label: "CHILL",     accent: "#C4FFBD", glow: "#C4FFBD", tint: "rgba(155,95,255,0.06)",  beaconRate: 0.075, moteMul: 1.0, auraBase: 0.14 },
+      crunch:    { label: "CRUNCH",    accent: "#FF9F6E", glow: "#FF5C6C", tint: "rgba(255,58,72,0.13)",   beaconRate: 0.16,  moteMul: 2.0, auraBase: 0.24 },
+      overdrive: { label: "OVERDRIVE", accent: "#C4FFBD", glow: "#C4FFBD", tint: "rgba(196,255,189,0.10)", beaconRate: 0.22,  moteMul: 2.8, auraBase: 0.34 }
+    };
+    let mood = "chill";
+    try {
+      const savedMood = localStorage.getItem("r0x_studio_hq_mood_v1");
+      if (savedMood && MOODS[savedMood]) mood = savedMood;
+    } catch {}
+    function applyMood(nextMood, notify = false) {
+      if (!MOODS[nextMood]) return;
+      mood = nextMood;
+      try { localStorage.setItem("r0x_studio_hq_mood_v1", mood); } catch {}
+      const m = MOODS[mood];
+      document.documentElement.style.setProperty("--mint", m.accent);
+      document.documentElement.style.setProperty("--line", mood === "crunch" ? "rgba(255,107,122,0.34)" : "rgba(196,255,189,0.24)");
+      ["chill", "crunch", "overdrive"].forEach(k => {
+        const btn = document.getElementById("dm-mood-" + k);
+        if (btn) btn.classList.toggle("dm-active", k === mood);
+      });
+      if (notify) {
+        playTone(mood === "crunch" ? "error" : "select");
+        pushFeed(`MOOD → ${m.label} lighting active`);
+      }
+    }
+
+    // Auto-pull latest public GitHub commit (configurable repo for Jan 1 jam entry!)
+    const DEFAULT_GH_REPO = "tbaby10k/r0x-studio-hq";
+    const OBS_PUBLIC_URL = "https://tbaby10k.github.io/r0x-studio-hq/";
+    let ghRepo = DEFAULT_GH_REPO;
+    let lastCommitSha = "";
+    try {
+      const savedRepo = localStorage.getItem("r0x_studio_hq_repo_v1");
+      if (savedRepo && /^[\w.-]+\/[\w.-]+$/.test(savedRepo)) ghRepo = savedRepo;
+      lastCommitSha = localStorage.getItem("r0x_studio_hq_sha_v1") || "";
+    } catch {}
+    function escHtml(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
     const movers = {};
     STATION_LAYOUT.forEach(s => {
       movers[s.id] = { nx: s.nx, ny: s.ny, tx: s.nx, ty: s.ny, mode: "desk", timer: 90 + Math.random() * 140 };
@@ -565,7 +641,7 @@
     }
     function renderFeed() {
       document.getElementById("tk-lines").innerHTML = feed
-        .map(f => `<div class="tk-line"><span>[${f.ts}]</span>${f.msg}</div>`).join("");
+        .map(f => `<div class="tk-line"><span>[${escHtml(f.ts)}]</span>${escHtml(f.msg)}</div>`).join("");
     }
     function updateCountdown() {
       const target = new Date("2027-01-01T00:00:00-06:00");
@@ -665,19 +741,31 @@
         ctx.fillRect(cx - RW * c.w, cy - RH * c.h * 2, RW * c.w * 2, RH * c.h * 4);
       });
       beacons.forEach(b => {
-        const blink = Math.sin((t + b.ph) * 0.075);
+        const blink = Math.sin((t + b.ph) * MOODS[mood].beaconRate);
         if (blink > 0.35) {
           const bx = pxX(b.nx), by = pxY(b.ny);
-          ctx.shadowBlur = 10; ctx.shadowColor = b.col;
-          ctx.fillStyle = b.col;
+          const bCol = mood === "crunch" ? "#FF5C6C" : (mood === "overdrive" ? "#C4FFBD" : b.col);
+          ctx.shadowBlur = mood === "chill" ? 10 : 16; ctx.shadowColor = bCol;
+          ctx.fillStyle = bCol;
           ctx.globalAlpha = blink;
-          ctx.beginPath(); ctx.arc(bx, by, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(bx, by, mood === "chill" ? 2.8 : 3.6, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = "#FFFFFF";
-          ctx.beginPath(); ctx.arc(bx, by, 1.1, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(bx, by, 1.2, 0, Math.PI * 2); ctx.fill();
         }
       });
       ctx.restore();
       ctx.globalAlpha = 1;
+
+      // Ambient mood lighting wash
+      if (MOODS[mood].tint) {
+        ctx.save();
+        const mg = ctx.createRadialGradient(pxX(0.5), pxY(0.32), RW * 0.04, pxX(0.5), pxY(0.50), RW * 0.62);
+        mg.addColorStop(0, MOODS[mood].tint);
+        mg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = mg;
+        ctx.fillRect(RX, RY, RW, RH);
+        ctx.restore();
+      }
 
       // Boss Dais shoulder emblem logo right underneath TRAVRoX's boots!
       drawBossDaisLogo();
@@ -722,24 +810,24 @@
       ctx.globalAlpha = 1;
 
       const allDoneNow = data.agents.length > 0 && data.agents.every(a => a.state === "done");
-      const pulse = allDoneNow
-        ? (0.28 + Math.sin(t * 0.14) * 0.12)
-        : (0.14 + Math.sin(t * 0.06) * 0.06);
+      const mCfg = MOODS[mood];
+      const auraBase = allDoneNow ? 0.28 : mCfg.auraBase;
+      const pulse = auraBase + Math.sin(t * (mood === "chill" ? 0.06 : 0.14)) * (allDoneNow ? 0.12 : 0.08);
       const dx = pxX(0.50), dy = pxY(0.45);
-      const rg = ctx.createRadialGradient(dx, dy, RW * 0.02, dx, dy, RW * (allDoneNow ? 0.19 : 0.14));
-      rg.addColorStop(0, `rgba(196,255,189,${pulse})`);
+      const rg = ctx.createRadialGradient(dx, dy, RW * 0.02, dx, dy, RW * (allDoneNow || mood === "overdrive" ? 0.21 : 0.14));
+      rg.addColorStop(0, mood === "crunch" ? `rgba(255,92,108,${pulse})` : `rgba(196,255,189,${pulse})`);
       rg.addColorStop(1, "rgba(196,255,189,0)");
       ctx.fillStyle = rg;
       ctx.beginPath();
-      ctx.ellipse(dx, dy, RW * 0.14, RH * 0.09, 0, 0, Math.PI * 2);
+      ctx.ellipse(dx, dy, RW * 0.16, RH * 0.10, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Gentle ambient data motes rising over the window & floor
       motes.forEach(m => {
-        m.y -= m.vy;
+        m.y -= m.vy * mCfg.moteMul;
         if (m.y < 0) { m.y = 1; m.x = Math.random(); }
-        ctx.globalAlpha = m.a;
-        ctx.fillStyle = m.col;
+        ctx.globalAlpha = mood === "overdrive" ? Math.min(0.75, m.a * 1.45) : m.a;
+        ctx.fillStyle = mood === "crunch" ? (m.r > 2 ? "#FFD69B" : "#FF6B7A") : m.col;
         ctx.beginPath();
         ctx.arc(m.x * VW, m.y * VH, m.r, 0, Math.PI * 2);
         ctx.fill();
@@ -787,7 +875,7 @@
       const aspect = (img && img.naturalHeight > 0) ? img.naturalWidth / img.naturalHeight : 0.71;
       const drawW = targetH * aspect;
       const anyError = data.agents.some(a => a.state === "error");
-      const glow = anyError ? "#FF6B7A" : "#C4FFBD";
+      const glow = anyError ? "#FF6B7A" : MOODS[mood].glow;
 
       // Contact shadow + subtle energy aura beneath boots
       ctx.save();
@@ -1290,6 +1378,160 @@
       el.style.display = el.style.display === "none" ? "" : "none";
       dashMenu.classList.remove("open"); dashBtn.classList.remove("active");
     };
+
+    // Mood Lighting Preset buttons
+    ["chill", "crunch", "overdrive"].forEach(k => {
+      const b = document.getElementById("dm-mood-" + k);
+      if (b) b.onclick = () => applyMood(k, true);
+    });
+
+    // GitHub Commit Auto-Sync
+    function updateRepoLabel() {
+      const el = document.getElementById("dm-repo-label");
+      if (el) el.textContent = `Repo: ${ghRepo}`;
+    }
+    async function pollGitHubCommit(manual = false) {
+      if (demoMode || savingNow) return;
+      try {
+        const res = await fetch(`https://api.github.com/repos/${ghRepo}/commits?per_page=1`, {
+          headers: { "Accept": "application/vnd.github+json" },
+          cache: "no-store"
+        });
+        if (!res.ok) {
+          if (manual) pushFeed(`GitHub sync unavailable (${res.status}) for ${ghRepo}`);
+          return;
+        }
+        const arr = await res.json();
+        if (!Array.isArray(arr) || !arr[0]) return;
+        const c = arr[0];
+        const sha = (c.sha || "").slice(0, 7);
+        const rawMsg = ((c.commit && c.commit.message) || "commit").split("\n")[0].trim();
+        const shortMsg = rawMsg.length > 36 ? rawMsg.slice(0, 35) + "…" : rawMsg;
+        const isNew = sha && sha !== lastCommitSha;
+        if (isNew || manual) {
+          lastCommitSha = sha;
+          try { localStorage.setItem("r0x_studio_hq_sha_v1", sha); } catch {}
+          const qa = data.agents.find(a => a.id === "qa");
+          if (qa) {
+            qa.state = "done";
+            qa.task = `[${sha}] ${shortMsg}`;
+            qa.progress = 100;
+            if (!liveConnected) persistLocal();
+          }
+          if (isNew) {
+            sendToBoss("qa");
+            playTone("done");
+            pushFeed(`GIT COMMIT [${sha}] ${shortMsg}`);
+          } else if (manual) {
+            pushFeed(`GitHub up to date [${sha}] ${shortMsg}`);
+          }
+          renderSidebar(false);
+        }
+      } catch {
+        if (manual) pushFeed("GitHub sync skipped (offline/rate limit)");
+      }
+    }
+    document.getElementById("dm-gh-sync").onclick = () => {
+      pollGitHubCommit(true);
+      dashMenu.classList.remove("open"); dashBtn.classList.remove("active");
+    };
+    document.getElementById("dm-gh-repo").onclick = () => {
+      const next = prompt("GitHub repo to track (owner/repo):", ghRepo);
+      if (next && /^[\w.-]+\/[\w.-]+$/.test(next.trim())) {
+        ghRepo = next.trim();
+        lastCommitSha = "";
+        try {
+          localStorage.setItem("r0x_studio_hq_repo_v1", ghRepo);
+          localStorage.removeItem("r0x_studio_hq_sha_v1");
+        } catch {}
+        updateRepoLabel();
+        pushFeed(`Tracking GitHub repo: ${ghRepo}`);
+        pollGitHubCommit(true);
+      } else if (next !== null) {
+        pushFeed("Invalid repo format — use owner/repo");
+      }
+      dashMenu.classList.remove("open"); dashBtn.classList.remove("active");
+    };
+
+    // OBS URL Copy, Export / Import status.json, Reset Default
+    document.getElementById("dm-copy-obs").onclick = async (e) => {
+      const btn = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(OBS_PUBLIC_URL);
+        btn.textContent = "✓ COPIED OBS URL!";
+        pushFeed("Copied public OBS Browser Source URL");
+      } catch {
+        prompt("Copy this OBS Browser Source URL:", OBS_PUBLIC_URL);
+      }
+      setTimeout(() => { btn.textContent = "📋 Copy OBS URL"; }, 1600);
+    };
+    document.getElementById("dm-export").onclick = () => {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "status.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      pushFeed("Exported status.json backup");
+      dashMenu.classList.remove("open"); dashBtn.classList.remove("active");
+    };
+    const importInput = document.getElementById("import-file");
+    document.getElementById("dm-import").onclick = () => {
+      importInput.value = "";
+      importInput.click();
+      dashMenu.classList.remove("open"); dashBtn.classList.remove("active");
+    };
+    importInput.onchange = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed || !Array.isArray(parsed.agents)) throw new Error("bad format");
+        data = parsed;
+        if (!liveConnected) {
+          persistLocal();
+        } else {
+          for (const ag of data.agents) {
+            await fetch("/api/agent", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: ag.id, state: ag.state, task: ag.task, progress: ag.progress })
+            });
+          }
+          if (data.boss && data.boss.message) {
+            await fetch("/api/boss", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ message: data.boss.message })
+            });
+          }
+        }
+        pushFeed(`Imported ${file.name}`);
+        playTone("done");
+        renderSidebar(true);
+      } catch {
+        pushFeed("Import failed — pick a valid status.json");
+        playTone("error");
+      }
+    };
+    document.getElementById("dm-reset").onclick = () => {
+      if (!confirm("Reset R0X STUDi0 HQ back to default state & CHILL lighting?")) return;
+      try {
+        localStorage.removeItem("r0x_studio_hq_state_v1");
+        localStorage.removeItem("r0x_studio_hq_mood_v1");
+        localStorage.removeItem("r0x_studio_hq_sha_v1");
+        localStorage.removeItem("r0x_studio_hq_repo_v1");
+      } catch {}
+      data = structuredClone(DEFAULT_DATA);
+      ghRepo = DEFAULT_GH_REPO;
+      lastCommitSha = "";
+      updateRepoLabel();
+      applyMood("chill", false);
+      pushFeed("Studio reset to default state");
+      playTone("select");
+      renderSidebar(true);
+      dashMenu.classList.remove("open"); dashBtn.classList.remove("active");
+    };
     document.getElementById("btn-scan").onclick = (e) => {
       const el = document.getElementById("scanlines");
       el.classList.toggle("off");
@@ -1332,6 +1574,8 @@
       }
     }
 
+    applyMood(mood, false);
+    updateRepoLabel();
     renderFeed();
     renderSidebar(true);
     updateCountdown();
@@ -1343,6 +1587,8 @@
       setInterval(pollLive, 1200);
     } else {
       document.getElementById("conn-pill").textContent = "GITHUB";
+      pollGitHubCommit(false);
+      setInterval(() => pollGitHubCommit(false), 60000);
     }
   </script>
 </body>
