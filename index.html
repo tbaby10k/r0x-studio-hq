@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R0X STUDi0 HQ</title>
+  <style>
+    :root {
+      --bg: #030405;
+      --panel: rgba(6, 7, 8, 0.96);
+      --card: rgba(11, 12, 13, 0.94);
+      --line: rgba(196, 255, 189, 0.22);
+      --mint: #C4FFBD;
+      --white: #F7FAF7;
+      --muted: #8C968E;
+      --cyan: #8BE9FD;
+      --amber: #FFD69B;
+      --violet: #D9A8FF;
+      --red: #FF6B7A;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--white);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    .mono { font-family: "Cascadia Mono", "Consolas", monospace; }
+
+    #app {
+      display: grid;
+      grid-template-columns: 1fr 296px;
+      grid-template-rows: 46px 1fr;
+      width: 100vw;
+      height: 100vh;
+    }
+    #app.overlay-mode {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr;
+    }
+    #app.overlay-mode header,
+    #app.overlay-mode aside {
+      display: none;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: linear-gradient(90deg, #040506 0%, #090C09 50%, #040506 100%);
+      border-bottom: 1px solid var(--line);
+      gap: 12px;
+      z-index: 5;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; letter-spacing: 2.5px; font-size: 14px;
+    }
+    .brand-mark {
+      width: 11px; height: 11px;
+      background: var(--mint);
+      box-shadow: 0 0 12px var(--mint), 0 0 22px rgba(196,255,189,0.5);
+      transform: rotate(45deg);
+    }
+    .brand-sub {
+      color: var(--mint);
+      font-size: 10px; letter-spacing: 1.5px;
+      padding: 2px 7px;
+      border: 1px solid rgba(196,255,189,0.45);
+      background: rgba(196,255,189,0.08);
+    }
+    .header-mid { display: flex; align-items: center; gap: 16px; font-size: 11px; color: var(--muted); }
+    .header-mid b { color: var(--mint); letter-spacing: 0.7px; }
+    .controls { display: flex; align-items: center; gap: 7px; position: relative; }
+    #dash-menu {
+      display: none;
+      position: absolute;
+      top: 38px;
+      right: 0;
+      width: 248px;
+      background: rgba(6, 9, 10, 0.97);
+      border: 1px solid var(--mint);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.75), 0 0 18px rgba(196,255,189,0.14);
+      border-radius: 4px;
+      padding: 8px;
+      flex-direction: column;
+      gap: 5px;
+      z-index: 30;
+    }
+    #dash-menu.open { display: flex; }
+    #dash-menu .dm-hdr {
+      font-size: 9px; letter-spacing: 1.5px; color: var(--muted);
+      text-transform: uppercase; padding: 3px 4px 2px;
+      border-bottom: 1px solid rgba(196,255,189,0.14);
+      margin-top: 2px;
+    }
+    #dash-menu button, #dash-menu a {
+      display: block; width: 100%; text-align: left;
+      padding: 6px 9px; font-size: 11px;
+      color: var(--white); background: #0C1314;
+      border: 1px solid rgba(196,255,189,0.18);
+      border-radius: 3px; text-decoration: none; cursor: pointer;
+    }
+    #dash-menu button:hover, #dash-menu a:hover {
+      border-color: var(--mint); color: var(--mint); background: #121E1F;
+    }
+    button, select, input {
+      font-family: inherit;
+      font-size: 11px;
+      color: var(--white);
+      background: #0C1517;
+      border: 1px solid var(--line);
+      padding: 5px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--mint); color: var(--mint); }
+    button.active {
+      background: rgba(196,255,189,0.18);
+      border-color: var(--mint);
+      color: var(--mint);
+      box-shadow: 0 0 12px rgba(196,255,189,0.2);
+    }
+
+    #stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040708;
+    }
+    #hq {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+    #scanlines {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0,0,0,0) 0px,
+        rgba(0,0,0,0) 3px,
+        rgba(0,0,0,0.08) 4px
+      );
+      opacity: 0.5;
+    }
+    #scanlines.off { display: none; }
+
+    #stage-hud {
+      position: absolute; top: 12px; right: 14px;
+      display: flex; gap: 8px; pointer-events: none;
+    }
+    .hud-chip {
+      background: rgba(5, 10, 12, 0.84);
+      border: 1px solid rgba(196,255,189,0.28);
+      padding: 5px 10px; font-size: 10px; letter-spacing: 1px;
+      backdrop-filter: blur(6px);
+      border-radius: 3px;
+    }
+    .hud-chip b { color: var(--mint); font-size: 11px; }
+
+    #ticker {
+      position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px;
+      width: 440px; max-width: calc(100% - 28px);
+      background: rgba(5, 10, 12, 0.84);
+      border: 1px solid rgba(196,255,189,0.26);
+      border-left: 3px solid var(--mint);
+      padding: 7px 12px;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+      font-size: 11px;
+      border-radius: 3px;
+    }
+    #ticker .tk-title {
+      font-size: 9px; letter-spacing: 1.6px; color: var(--mint);
+      margin-bottom: 2px; text-transform: uppercase;
+    }
+    #ticker .tk-line {
+      color: #DDF0DF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      line-height: 1.42;
+    }
+    #ticker .tk-line span { color: var(--muted); margin-right: 6px; }
+
+    aside {
+      background: var(--panel);
+      border-left: 1px solid var(--line);
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+      padding: 12px; gap: 10px;
+      z-index: 4;
+    }
+    aside::-webkit-scrollbar { width: 6px; }
+    aside::-webkit-scrollbar-thumb { background: rgba(196,255,189,0.25); }
+
+    .boss-card {
+      display: grid; grid-template-columns: 74px 1fr; gap: 10px;
+      padding: 10px;
+      background: linear-gradient(135deg, #0B1516 0%, #091011 100%);
+      border: 1px solid var(--mint);
+      box-shadow: 0 0 22px rgba(196,255,189,0.10), inset 0 0 18px rgba(196,255,189,0.06);
+      border-radius: 4px;
+    }
+    .boss-card img {
+      width: 74px; height: 96px;
+      object-fit: cover; object-position: top center;
+      border-radius: 3px;
+      border: 1px solid rgba(196,255,189,0.5);
+      background: #000;
+    }
+    .boss-meta h3 { margin: 0; font-size: 14px; letter-spacing: 1.3px; color: var(--mint); }
+    .boss-meta .role { font-size: 9px; letter-spacing: 1.4px; color: var(--muted); margin: 2px 0 6px; }
+    .boss-meta .msg { font-size: 11px; color: var(--white); line-height: 1.35; }
+    .countdown-box {
+      margin-top: 7px; padding: 4px 6px;
+      background: rgba(196,255,189,0.08);
+      border: 1px solid rgba(196,255,189,0.25);
+      font-size: 10px; color: var(--mint); text-align: center;
+      border-radius: 2px;
+    }
+
+    .sec-hdr {
+      font-size: 10px; font-weight: 700; letter-spacing: 1.6px;
+      color: var(--muted); text-transform: uppercase;
+      border-bottom: 1px solid rgba(196,255,189,0.14);
+      padding-bottom: 4px; margin-top: 2px;
+    }
+
+    .agent-list { display: flex; flex-direction: column; gap: 6px; }
+    .agent-row {
+      display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center;
+      padding: 7px 8px;
+      background: var(--card);
+      border: 1px solid rgba(196,255,189,0.14);
+      border-left: 3px solid var(--muted);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .agent-row:hover { background: #111D20; border-color: rgba(196,255,189,0.45); }
+    .agent-row.selected {
+      background: #132224;
+      border-color: var(--mint);
+      box-shadow: 0 0 12px rgba(196,255,189,0.14);
+    }
+    .agent-thumb {
+      width: 34px; height: 46px;
+      object-fit: contain;
+      background: rgba(0,0,0,0.4);
+      border-radius: 2px;
+      padding: 2px;
+    }
+    .agent-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; }
+    .state-pill {
+      font-size: 9px; padding: 1px 5px; border-radius: 2px;
+      border: 1px solid currentColor; text-transform: uppercase;
+    }
+    .st-idle { color: var(--muted); }
+    .st-working { color: var(--mint); }
+    .st-thinking { color: var(--cyan); }
+    .st-error { color: var(--red); }
+    .st-done { color: #FFFFFF; }
+    .agent-task {
+      font-size: 10.5px; color: #C7D9CB; margin: 3px 0 5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bar { height: 4px; background: #172326; border-radius: 2px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; border-radius: 2px; transition: width 0.25s; }
+
+    .editor {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 9px; background: var(--card);
+      border: 1px solid var(--line); border-radius: 4px;
+    }
+    .editor label { font-size: 10px; color: var(--muted); letter-spacing: 0.6px; }
+    .editor input[type="text"], .editor select { width: 100%; cursor: text; padding: 6px 8px; }
+    .editor input[type="range"] { width: 100%; padding: 0; accent-color: var(--mint); }
+    .editor-row { display: flex; gap: 6px; }
+    .hint { font-size: 10px; color: var(--muted); line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>R0X STUDi0 HQ</span>
+        <span id="conn-pill" class="brand-sub mono">LOCAL</span>
+      </div>
+      <div class="header-mid mono">
+        <span>JAM KICKOFF: <b id="hdr-cd">--:--:--</b></span>
+        <span>ACTIVE: <b id="hdr-active">0/6</b></span>
+      </div>
+      <div class="controls">
+        <button id="btn-demo">DEMO SWARM</button>
+        <button id="btn-roam" class="active">ROAMING</button>
+        <button id="btn-sfx" title="Toggle studio sound effects">🔇 MUTED</button>
+        <button id="btn-scan">CRT</button>
+        <button id="btn-dash">DASHBOARD ▾</button>
+        <button id="btn-overlay" title="Shortcut: F">OBS MODE (F)</button>
+        <div id="dash-menu">
+          <div class="dm-hdr">Squad Actions</div>
+          <button id="dm-huddle">📣 Call All Units to Boss</button>
+          <button id="dm-all-work">⚡ Set All → Working</button>
+          <button id="dm-all-done">★ Set All → Done (Stage Clear)</button>
+          <button id="dm-all-idle">↺ Reset All → Idle</button>
+          <button id="dm-boss-msg">💬 Edit Boss Speech Bubble</button>
+          <div class="dm-hdr">Display Toggles</div>
+          <button id="dm-toggle-ticker">▸ Toggle Live Feed Ticker</button>
+          <button id="dm-toggle-hud">▸ Toggle Top-Right HUD Chips</button>
+          <div class="dm-hdr">Quick Links</div>
+          <a href="https://joinaigamejam.com" target="_blank">↗ joinaigamejam.com</a>
+          <a href="https://github.com/tbaby10k" target="_blank">↗ GitHub (tbaby10k)</a>
+          <a href="https://developers.tripo3d.ai/en/pricing" target="_blank">↗ Tripo 3D Credits</a>
+        </div>
+      </div>
+    </header>
+
+    <div id="stage-wrap">
+      <canvas id="hq"></canvas>
+      <div id="scanlines" class="off"></div>
+      <div id="stage-hud" class="mono">
+        <div class="hud-chip">HQ: <b id="chip-status">STANDBY</b></div>
+        <div class="hud-chip">ZIP: <b id="chip-zip">— / 512 MB</b></div>
+        <div class="hud-chip">CT: <b id="chip-clock">--:--</b></div>
+      </div>
+      <div id="ticker" class="mono">
+        <div class="tk-title">▸ Live Studio Feed</div>
+        <div id="tk-lines"></div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="boss-card">
+        <img src="assets/boss_avi.jpg" alt="TRAVRoX Head Honcho" />
+        <div class="boss-meta">
+          <h3 id="boss-name">TRAVRoX</h3>
+          <div class="role mono" id="boss-role">HEAD HONCHO · COMMANDER</div>
+          <div class="msg" id="boss-msg">Standing by for kickoff</div>
+          <div class="countdown-box mono" id="boss-cd">JAN 1 · --:--:--</div>
+        </div>
+      </div>
+
+      <div class="sec-hdr">R0X Crew (6 Units + Boss)</div>
+      <div class="agent-list" id="agent-list"></div>
+
+      <div class="sec-hdr">Selected Unit Spotlight</div>
+      <div class="boss-card" style="border-color:rgba(247,250,247,0.28); box-shadow:none; background:#090A0B">
+        <img id="sel-portrait" src="assets/brand_portrait_gemini.jpg?v=5" alt="Selected unit portrait" />
+        <div class="boss-meta">
+          <h3 id="sel-name" style="color:#F7FAF7">GEMINI</h3>
+          <div class="role mono" id="sel-role">RESEARCH &amp; DESIGN</div>
+          <div class="msg" id="sel-task">11-chapter guide + cheat sheet ready</div>
+        </div>
+      </div>
+
+      <div class="sec-hdr">Quick Control</div>
+      <div class="editor">
+        <label id="edit-label">Selected station</label>
+        <select id="edit-state">
+          <option value="idle">idle</option>
+          <option value="working">working</option>
+          <option value="thinking">thinking</option>
+          <option value="done">done</option>
+          <option value="error">error</option>
+        </select>
+        <input type="text" id="edit-task" placeholder="Task message..." />
+        <label>Progress: <span id="edit-prog-val">0</span>%</label>
+        <input type="range" id="edit-prog" min="0" max="100" value="0" />
+        <div class="editor-row">
+          <button id="btn-apply" style="flex:1">UPDATE</button>
+          <button id="btn-report" style="flex:1">REPORT TO BOSS</button>
+        </div>
+      </div>
+
+      <div class="hint">
+        Click any <b>Navi</b> to inspect. Click open floor to stroll your <b>Head Honcho</b>. Press <b>F</b> for clean fullscreen OBS capture.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("hq");
+    const ctx = canvas.getContext("2d");
+
+    // Preload HIGH-RES Nano Banana master artwork (downscaled sharply with high-quality smoothing!)
+    const assets = {};
+    function loadImg(key, src) {
+      const img = new Image();
+      img.src = src;
+      assets[key] = img;
+    }
+    loadImg("bg", "assets/hq_bg_city_color.jpg?v=8");
+    loadImg("boss", "assets/boss_sprite.png?v=4");
+    loadImg("gemini", "assets/brand_gemini.png?v=5");
+    loadImg("claude", "assets/brand_claude.png?v=5");
+    loadImg("godot", "assets/brand_godot.png?v=5");
+    loadImg("blender", "assets/brand_blender.png?v=5");
+    loadImg("tripo", "assets/brand_tripo.png?v=5");
+    loadImg("qa", "assets/brand_qa.png?v=5");
+
+    let VW = 1280, VH = 720, DPR = 1;
+    // Fitted 16:9 image rect inside viewport (cover with smart center crop!)
+    let RX = 0, RY = 0, RW = 1280, RH = 720;
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      VW = Math.max(640, rect.width);
+      VH = Math.max(360, rect.height);
+      canvas.width = Math.round(VW * DPR);
+      canvas.height = Math.round(VH * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      // 16:9 contain transform so ALL 6 desks & Navis stay 100% unclipped at ANY window width!
+      const targetAspect = 16 / 9;
+      const viewAspect = VW / VH;
+      if (viewAspect < targetAspect) {
+        RW = VW; RH = VW / targetAspect;
+        RX = 0; RY = (VH - RH) * 0.5;
+      } else {
+        RH = VH; RW = VH * targetAspect;
+        RX = (VW - RW) * 0.5; RY = 0;
+      }
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Exact normalized coordinates matching the 6 real curved workstations + raised circular dais in hq_bg.jpg!
+    // Standing beside desk when idle/done/error; smoothly tucked behind workstation when working/thinking!
+    const STATION_LAYOUT = [
+      { id: "gemini",  nx: 0.365, ny: 0.562, workX: 0.285, workY: 0.548, deskX: 0.285, deskY: 0.542, flip: false, h: 0.175, reportNx: 0.420, reportNy: 0.465 },
+      { id: "claude",  nx: 0.292, ny: 0.668, workX: 0.205, workY: 0.648, deskX: 0.205, deskY: 0.630, flip: false, h: 0.190, reportNx: 0.435, reportNy: 0.485 },
+      { id: "tripo",   nx: 0.238, ny: 0.822, workX: 0.130, workY: 0.768, deskX: 0.130, deskY: 0.742, flip: false, h: 0.205, reportNx: 0.455, reportNy: 0.505 },
+      { id: "godot",   nx: 0.635, ny: 0.562, workX: 0.715, workY: 0.548, deskX: 0.715, deskY: 0.542, flip: true,  h: 0.175, reportNx: 0.580, reportNy: 0.465 },
+      { id: "blender", nx: 0.708, ny: 0.668, workX: 0.795, workY: 0.648, deskX: 0.795, deskY: 0.630, flip: true,  h: 0.190, reportNx: 0.565, reportNy: 0.485 },
+      { id: "qa",      nx: 0.762, ny: 0.822, workX: 0.870, workY: 0.768, deskX: 0.870, deskY: 0.742, flip: true,  h: 0.205, reportNx: 0.545, reportNy: 0.505 }
+    ];
+
+    const BOSS_HOME = { nx: 0.500, ny: 0.448 };
+    const bossPos = { nx: BOSS_HOME.nx, ny: BOSS_HOME.ny, tx: BOSS_HOME.nx, ty: BOSS_HOME.ny };
+
+    const STATE_COLOR = {
+      idle: "#6F7872",
+      working: "#C4FFBD",
+      thinking: "#8BE9FD",
+      done: "#FFFFFF",
+      error: "#FF6B7A"
+    };
+
+    const DEFAULT_DATA = {
+      studio_name: "R0X STUDi0 HQ",
+      boss: {
+        name: "TRAVRoX",
+        role: "HEAD HONCHO",
+        state: "supervising",
+        message: "Standing by for Jan 1 · 12:00 AM CT kickoff"
+      },
+      agents: [
+        { id: "gemini",  name: "GEMINI",    role: "Research & Design",   station: "Back-Left Console",  accent: "#4285F4", state: "done", task: "11-chapter guide + cheat sheet ready", progress: 100 },
+        { id: "claude",  name: "CLAUDE",    role: "Architecture & Code", station: "Mid-Left Console",   accent: "#D97757", state: "idle", task: "Standby until Jan 1 kickoff",          progress: 0 },
+        { id: "godot",   name: "GODOT 4.8", role: "Engine & Shaders",    station: "Back-Right Console", accent: "#478CBF", state: "idle", task: "Installed · add export templates",     progress: 80 },
+        { id: "blender", name: "BLENDER",   role: "3D Mesh & Normals",   station: "Mid-Right Console",  accent: "#EA7600", state: "idle", task: "Plugin ready · add desktop + MCP",     progress: 50 },
+        { id: "tripo",   name: "TRIPO 3D",  role: "3D Asset Gen",        station: "Front-Left Console", accent: "#9A6BFF", state: "idle", task: "Connected · 0 credits",                progress: 100 },
+        { id: "qa",      name: "GIT / QA",  role: "Repo, Audio & Audit", station: "Front-Right Console",accent: "#3FB950", state: "done", task: "audit_zip.py + build script ready",    progress: 100 }
+      ]
+    };
+
+    // Restore saved state on GitHub Pages / static mode so changes persist across refreshes!
+    let data = structuredClone(DEFAULT_DATA);
+    try {
+      const saved = localStorage.getItem("r0x_studio_hq_state_v1");
+      if (saved) data = JSON.parse(saved);
+    } catch {}
+    function persistLocal() {
+      try { localStorage.setItem("r0x_studio_hq_state_v1", JSON.stringify(data)); } catch {}
+    }
+    let selectedId = "gemini";
+    let demoMode = false;
+    let roamMode = true;
+    let liveConnected = false;
+    let t = 0;
+
+    const movers = {};
+    STATION_LAYOUT.forEach(s => {
+      movers[s.id] = { nx: s.nx, ny: s.ny, tx: s.nx, ty: s.ny, mode: "desk", timer: 90 + Math.random() * 140 };
+    });
+
+    const packets = [];
+    const bursts = [];
+    const sparks = [];
+    let sfxEnabled = false;
+    let audioCtx = null;
+    let clearBannerTimer = 0;
+    let prevAllDone = false;
+
+    function playTone(type) {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const makeOsc = (freq, dur, wave, vol, delay = 0) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = wave;
+          o.frequency.setValueAtTime(freq, now + delay);
+          g.gain.setValueAtTime(0.0001, now + delay);
+          g.gain.exponentialRampToValueAtTime(vol, now + delay + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now + delay); o.stop(now + delay + dur + 0.02);
+        };
+        if (type === "select") makeOsc(660, 0.06, "triangle", 0.05);
+        else if (type === "work") { makeOsc(440, 0.07, "square", 0.025); makeOsc(587, 0.09, "square", 0.025, 0.06); }
+        else if (type === "done") { makeOsc(523, 0.10, "triangle", 0.06); makeOsc(659, 0.11, "triangle", 0.06, 0.07); makeOsc(784, 0.18, "triangle", 0.06, 0.14); }
+        else if (type === "error") { makeOsc(185, 0.22, "sawtooth", 0.045); makeOsc(145, 0.26, "sawtooth", 0.045, 0.12); }
+        else if (type === "clear") { [523, 659, 784, 1046].forEach((f, i) => makeOsc(f, 0.30, "triangle", 0.065, i * 0.08)); }
+      } catch {}
+    }
+
+    const beacons = [
+      { nx: 0.440, ny: 0.142, col: "#FF4D6D", ph: 0 },
+      { nx: 0.658, ny: 0.128, col: "#FFD84D", ph: 18 },
+      { nx: 0.340, ny: 0.192, col: "#C4FFBD", ph: 35 },
+      { nx: 0.562, ny: 0.172, col: "#B06CFF", ph: 52 },
+      { nx: 0.728, ny: 0.215, col: "#FF4D6D", ph: 9 }
+    ];
+    const clouds = Array.from({ length: 6 }, (_, i) => ({
+      nx: 0.18 + Math.random() * 0.64,
+      ny: 0.13 + Math.random() * 0.16,
+      w: 0.08 + Math.random() * 0.11,
+      h: 0.03 + Math.random() * 0.03,
+      vx: 0.00004 + Math.random() * 0.00006,
+      col: i % 2 === 0 ? "rgba(176,108,255,0.08)" : "rgba(196,255,189,0.06)"
+    }));
+    const motes = Array.from({ length: 38 }, () => ({
+      x: Math.random(), y: Math.random(),
+      vy: 0.00018 + Math.random() * 0.0004,
+      r: 1.0 + Math.random() * 2.0,
+      a: 0.14 + Math.random() * 0.32,
+      col: Math.random() > 0.3 ? "#C4FFBD" : "#7CEBFF"
+    }));
+
+    const feed = [
+      { ts: fmtTime(), msg: "R0X STUDi0 HQ artwork loaded (high-res master sprites)" },
+      { ts: fmtTime(), msg: "GEMINI finished 11-chapter guide + cheat sheet" },
+      { ts: fmtTime(), msg: "GIT / QA armed audit_zip.py & build script" }
+    ];
+
+    function fmtTime() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    }
+    function pushFeed(msg) {
+      feed.unshift({ ts: fmtTime(), msg });
+      if (feed.length > 3) feed.pop();
+      renderFeed();
+    }
+    function renderFeed() {
+      document.getElementById("tk-lines").innerHTML = feed
+        .map(f => `<div class="tk-line"><span>[${f.ts}]</span>${f.msg}</div>`).join("");
+    }
+    function updateCountdown() {
+      const target = new Date("2027-01-01T00:00:00-06:00");
+      const diff = target - new Date();
+      let str = "LIVE — GO!";
+      if (diff > 0) {
+        const hrs = Math.floor(diff / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+        str = `${String(hrs).padStart(2,"0")}h ${String(mins).padStart(2,"0")}m ${String(secs).padStart(2,"0")}s`;
+      }
+      document.getElementById("hdr-cd").textContent = str;
+      document.getElementById("boss-cd").textContent = diff > 0 ? `JAN 1 · ${str}` : "JAM LIVE!";
+      document.getElementById("chip-clock").textContent = fmtTime();
+    }
+
+    function pxX(nx) { return RX + nx * RW; }
+    function pxY(ny) { return RY + ny * RH; }
+
+    function roundRect(c, x, y, w, h, r, fill, stroke) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+      if (fill) c.fill();
+      if (stroke) c.stroke();
+    }
+
+    // Stamp TRAVRoX's circular shoulder-emblem logo onto the back of each wireless PC monitor!
+    function drawShoulderLogoOnDesk(s) {
+      const cx = pxX(s.deskX);
+      const cy = pxY(s.deskY);
+      const r = Math.max(5.5, RH * 0.0115);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = "#060809";
+      ctx.beginPath(); ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#F7FAF7"; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#C4FFBD"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.64, 0, Math.PI * 2); ctx.stroke();
+      // Diagonal slash inside the shoulder emblem
+      ctx.beginPath(); ctx.moveTo(-r * 0.36, r * 0.36); ctx.lineTo(r * 0.36, -r * 0.36); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Stamp TRAVRoX's exact shoulder-emblem logo inside the gray center circle of the Boss Dais!
+    function drawBossDaisLogo() {
+      const dx = pxX(0.500);
+      const dy = pxY(0.440);
+      const rx = RW * 0.048;
+      const ry = rx * 0.34;
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.scale(1, ry / rx);
+      // Outer crisp white ring
+      ctx.strokeStyle = "rgba(247,250,247,0.75)";
+      ctx.lineWidth = Math.max(2, RW * 0.0025);
+      ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.stroke();
+      // Inner mint-green #C4FFBD shoulder emblem ring + slash!
+      ctx.strokeStyle = "#C4FFBD";
+      ctx.shadowBlur = 10; ctx.shadowColor = "#C4FFBD";
+      ctx.lineWidth = Math.max(2.5, RW * 0.0038);
+      ctx.beginPath(); ctx.arc(0, 0, rx * 0.68, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-rx * 0.42, rx * 0.42);
+      ctx.lineTo(rx * 0.42, -rx * 0.42);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBgAndEffects() {
+      ctx.fillStyle = "#030405";
+      ctx.fillRect(0, 0, VW, VH);
+
+      const bg = assets.bg;
+      if (bg && bg.complete && bg.naturalWidth > 0) {
+        ctx.drawImage(bg, RX, RY, RW, RH);
+      }
+
+      // Animated skyline mist clouds + blinking aviation beacons inside the panoramic window!
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pxX(0.188), pxY(0.105), RW * 0.624, RH * 0.295);
+      ctx.clip();
+      clouds.forEach(c => {
+        c.nx += c.vx;
+        if (c.nx - c.w > 0.82) c.nx = 0.18 - c.w;
+        const cx = pxX(c.nx), cy = pxY(c.ny);
+        const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, RW * c.w);
+        cg.addColorStop(0, c.col);
+        cg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = cg;
+        ctx.fillRect(cx - RW * c.w, cy - RH * c.h * 2, RW * c.w * 2, RH * c.h * 4);
+      });
+      beacons.forEach(b => {
+        const blink = Math.sin((t + b.ph) * 0.075);
+        if (blink > 0.35) {
+          const bx = pxX(b.nx), by = pxY(b.ny);
+          ctx.shadowBlur = 10; ctx.shadowColor = b.col;
+          ctx.fillStyle = b.col;
+          ctx.globalAlpha = blink;
+          ctx.beginPath(); ctx.arc(bx, by, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.beginPath(); ctx.arc(bx, by, 1.1, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+      ctx.restore();
+      ctx.globalAlpha = 1;
+
+      // Boss Dais shoulder emblem logo right underneath TRAVRoX's boots!
+      drawBossDaisLogo();
+
+      // Shoulder emblem logo + live animated screen glow on every wireless console!
+      STATION_LAYOUT.forEach(s => {
+        drawShoulderLogoOnDesk(s);
+        const a = data.agents.find(x => x.id === s.id);
+        if (!a) return;
+        const mx = pxX(s.deskX);
+        const my = pxY(s.deskY) - RH * 0.025;
+        const acc = a.accent || "#C4FFBD";
+        const busy = a.state === "working" || a.state === "thinking";
+        ctx.save();
+        ctx.fillStyle = acc;
+        ctx.globalAlpha = busy ? (0.16 + Math.sin(t * 0.25 + s.nx * 10) * 0.08) : 0.04;
+        ctx.beginPath(); ctx.ellipse(mx, my, RW * 0.032, RH * 0.022, 0, 0, Math.PI * 2); ctx.fill();
+        if (busy) {
+          ctx.globalAlpha = 0.85;
+          ctx.strokeStyle = acc; ctx.lineWidth = 1.4;
+          const sw = RW * 0.018;
+          for (let i = 0; i < 3; i++) {
+            const len = ((Math.floor(t / 6) * 5 + i * 7) % 100) / 100;
+            ctx.beginPath();
+            ctx.moveTo(mx - sw * 0.5, my - 4 + i * 4);
+            ctx.lineTo(mx - sw * 0.5 + sw * (0.35 + len * 0.65), my - 4 + i * 4);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      });
+
+      // Stage-clear spark particles
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.06; sp.life -= 0.018;
+        if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.globalAlpha = sp.life;
+        ctx.fillStyle = sp.col;
+        ctx.fillRect(sp.x, sp.y, 3.5, 3.5);
+      }
+      ctx.globalAlpha = 1;
+
+      const allDoneNow = data.agents.length > 0 && data.agents.every(a => a.state === "done");
+      const pulse = allDoneNow
+        ? (0.28 + Math.sin(t * 0.14) * 0.12)
+        : (0.14 + Math.sin(t * 0.06) * 0.06);
+      const dx = pxX(0.50), dy = pxY(0.45);
+      const rg = ctx.createRadialGradient(dx, dy, RW * 0.02, dx, dy, RW * (allDoneNow ? 0.19 : 0.14));
+      rg.addColorStop(0, `rgba(196,255,189,${pulse})`);
+      rg.addColorStop(1, "rgba(196,255,189,0)");
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.ellipse(dx, dy, RW * 0.14, RH * 0.09, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gentle ambient data motes rising over the window & floor
+      motes.forEach(m => {
+        m.y -= m.vy;
+        if (m.y < 0) { m.y = 1; m.x = Math.random(); }
+        ctx.globalAlpha = m.a;
+        ctx.fillStyle = m.col;
+        ctx.beginPath();
+        ctx.arc(m.x * VW, m.y * VH, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function drawPackets() {
+      for (let i = packets.length - 1; i >= 0; i--) {
+        const p = packets[i];
+        p.t += 0.020;
+        if (p.t >= 1) {
+          bursts.push({ x: pxX(0.5), y: pxY(0.45), r: 10, a: 0.8, col: p.col });
+          packets.splice(i, 1);
+          continue;
+        }
+        const x = pxX(p.nx + (0.50 - p.nx) * p.t);
+        const y = pxY(p.ny + (0.45 - p.ny) * Math.pow(p.t, 0.85)) - Math.sin(p.t * Math.PI) * RH * 0.04;
+        ctx.save();
+        ctx.shadowBlur = 14; ctx.shadowColor = p.col;
+        ctx.fillStyle = p.col;
+        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.r += 2.2; b.a -= 0.03;
+        if (b.a <= 0) { bursts.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = b.a;
+        ctx.strokeStyle = b.col; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r, b.r * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawBoss() {
+      const img = assets.boss;
+      const x = pxX(bossPos.nx);
+      const y = pxY(bossPos.ny);
+      const bob = Math.sin(t * 0.06) * (RH * 0.004);
+      const targetH = RH * 0.34;
+      const aspect = (img && img.naturalHeight > 0) ? img.naturalWidth / img.naturalHeight : 0.71;
+      const drawW = targetH * aspect;
+      const anyError = data.agents.some(a => a.state === "error");
+      const glow = anyError ? "#FF6B7A" : "#C4FFBD";
+
+      // Contact shadow + subtle energy aura beneath boots
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.52)";
+      ctx.beginPath(); ctx.ellipse(x, y + 2, drawW * 0.36, RH * 0.018, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = glow; ctx.globalAlpha = 0.55 + Math.sin(t * 0.08) * 0.25;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, y + 2, drawW * 0.42, RH * 0.022, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, x - drawW / 2, y - targetH + bob, drawW, targetH);
+      }
+
+      // Crisp floating Boss nameplate right below dais feet
+      const lbl = `${data.boss.name} · ${data.boss.role}`;
+      ctx.font = 'bold 11px "Cascadia Mono", Consolas, monospace';
+      const lw = ctx.measureText(lbl).width + 20;
+      ctx.fillStyle = "rgba(5,10,12,0.88)";
+      ctx.strokeStyle = glow; ctx.lineWidth = 1.4;
+      roundRect(ctx, x - lw / 2, y + 10, lw, 21, 4, true, true);
+      ctx.fillStyle = glow; ctx.textAlign = "center";
+      ctx.fillText(lbl, x, y + 24.5);
+
+      // Boss speech bubble above helmet
+      const bmsg = (data.boss.message || "").slice(0, 56);
+      if (bmsg) {
+        ctx.font = '600 12px "Segoe UI", sans-serif';
+        const bw = ctx.measureText(bmsg).width + 24;
+        const by = Math.max(12, y - targetH - 36 + bob);
+        ctx.fillStyle = "rgba(5,10,12,0.90)";
+        ctx.strokeStyle = glow; ctx.lineWidth = 1.5;
+        roundRect(ctx, x - bw / 2, by, bw, 26, 6, true, true);
+        ctx.fillStyle = "#F4F9F5";
+        ctx.fillText(bmsg, x, by + 17);
+      }
+    }
+
+    function drawNavi(s, agent) {
+      const mv = movers[s.id];
+      const img = assets[s.id];
+      const col = STATE_COLOR[agent.state] || "#8FA696";
+      const accent = agent.accent || "#C4FFBD";
+      const isSel = selectedId === agent.id;
+      const working = agent.state === "working";
+      const thinking = agent.state === "thinking";
+      const walking = Math.hypot(mv.tx - mv.nx, mv.ty - mv.ny) > 0.004;
+
+      const x = pxX(mv.nx);
+      const y = pxY(mv.ny);
+      const targetH = RH * s.h;
+      const aspect = (img && img.naturalHeight > 0) ? img.naturalWidth / img.naturalHeight : 0.50;
+      const drawW = targetH * aspect;
+      const bob = walking
+        ? -Math.abs(Math.sin(t * 0.25)) * (RH * 0.012)
+        : (working ? Math.sin(t * 0.35 + s.nx * 12) * 2.2 : Math.sin(t * 0.065 + s.nx * 12) * 2);
+
+      const activeCol = (agent.state === "error") ? "#FF6B7A" : (agent.state === "idle" ? "#6F7872" : accent);
+      // Floor ring + active pulse matching character's own clothes color!
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.52)";
+      ctx.beginPath(); ctx.ellipse(x, y + 2, drawW * 0.45, RH * 0.017, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = isSel ? "#FFFFFF" : activeCol;
+      ctx.globalAlpha = isSel ? 0.95 : ((working || thinking || agent.state === "error") ? 0.85 : 0.45);
+      ctx.lineWidth = isSel ? 2.6 : 1.8;
+      ctx.beginPath(); ctx.ellipse(x, y + 2, drawW * 0.52, RH * 0.022, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      // High-res downscaled sprite — clips lower legs neatly when seated/working at desk!
+      if (img && img.complete && img.naturalWidth > 0) {
+        const seatedAtDesk = (working || thinking) && mv.mode !== "report";
+        ctx.save();
+        ctx.translate(x, y + bob);
+        const faceLeft = (mv.mode === "report") ? (mv.nx > bossPos.nx) : (s.flip);
+        if (faceLeft) ctx.scale(-1, 1);
+        if (isSel || working || agent.state === "error") {
+          ctx.shadowBlur = agent.state === "error" ? 16 : 13;
+          ctx.shadowColor = activeCol;
+        }
+        if (seatedAtDesk) {
+          // Crop below waist cleanly so they appear seated behind the wireless console!
+          const srcH = img.naturalHeight * 0.60;
+          const drawH = targetH * 0.60;
+          ctx.drawImage(img, 0, 0, img.naturalWidth, srcH, -drawW / 2, -drawH - RH * 0.015, drawW, drawH);
+        } else {
+          ctx.drawImage(img, -drawW / 2, -targetH, drawW, targetH);
+        }
+        ctx.restore();
+      }
+
+      // Return HUD label/bubble closure so ALL labels render cleanly above every sprite!
+      return () => {
+        ctx.font = 'bold 10px "Cascadia Mono", Consolas, monospace';
+        const nw = Math.max(76, ctx.measureText(agent.name).width + 18);
+        ctx.fillStyle = "rgba(4,5,6,0.92)";
+        ctx.strokeStyle = isSel ? "#FFFFFF" : activeCol;
+        ctx.lineWidth = 1.3;
+        roundRect(ctx, x - nw / 2, y + 6, nw, 22, 3, true, true);
+        ctx.fillStyle = isSel ? "#FFFFFF" : accent;
+        ctx.textAlign = "center";
+        ctx.fillText(agent.name, x, y + 18);
+        ctx.fillStyle = "#141819";
+        ctx.fillRect(x - nw / 2 + 6, y + 22, nw - 12, 3);
+        ctx.fillStyle = activeCol;
+        ctx.fillRect(x - nw / 2 + 6, y + 22, Math.round((nw - 12) * (agent.progress || 0) / 100), 3);
+
+        if (agent.state !== "idle" || isSel) {
+          const msg = (agent.task || agent.state).slice(0, 22);
+          ctx.font = '600 10px "Segoe UI", sans-serif';
+          const bw = ctx.measureText(msg).width + 16;
+          const by = (s.id === "qa" || s.id === "tripo")
+            ? y - targetH * 0.42 + bob
+            : Math.max(10, y - targetH - 22 + bob);
+          const bx = (s.id === "qa")
+            ? Math.max(8, x - drawW * 0.65 - bw)
+            : (s.id === "tripo"
+              ? Math.min(VW - bw - 8, x + drawW * 0.65)
+              : Math.max(8, Math.min(VW - bw - 8, x - bw / 2)));
+          ctx.fillStyle = "rgba(4,5,6,0.94)";
+          ctx.strokeStyle = activeCol; ctx.lineWidth = 1.4;
+          roundRect(ctx, bx, by, bw, 19, 4, true, true);
+          ctx.fillStyle = "#F7FAF7";
+          ctx.fillText(msg, bx + bw / 2, by + 13);
+        }
+      };
+    }
+
+    function sendToBoss(id) {
+      const mv = movers[id];
+      const s = STATION_LAYOUT.find(x => x.id === id);
+      if (!mv || !s) return;
+      mv.mode = "report";
+      mv.tx = s.reportNx;
+      mv.ty = s.reportNy;
+      mv.timer = 150;
+      packets.push({ nx: s.nx, ny: s.ny, t: 0, col: "#C4FFBD" });
+    }
+
+    function tickSim() {
+      t++;
+      bossPos.nx += (bossPos.tx - bossPos.nx) * 0.06;
+      bossPos.ny += (bossPos.ty - bossPos.ny) * 0.06;
+
+      STATION_LAYOUT.forEach(s => {
+        const a = data.agents.find(x => x.id === s.id);
+        const mv = movers[s.id];
+        const isBusy = a && (a.state === "working" || a.state === "thinking");
+
+        if (mv.mode !== "report") {
+          if (isBusy) {
+            mv.tx = s.workX; mv.ty = s.workY;
+          } else if (mv.mode === "desk" && !roamMode) {
+            mv.tx = s.nx; mv.ty = s.ny;
+          }
+        }
+
+        mv.nx += (mv.tx - mv.nx) * 0.05;
+        mv.ny += (mv.ty - mv.ny) * 0.05;
+
+        mv.timer--;
+        if (mv.timer <= 0) {
+          if (mv.mode === "report") {
+            mv.mode = "desk";
+            mv.tx = isBusy ? s.workX : s.nx;
+            mv.ty = isBusy ? s.workY : s.ny;
+            mv.timer = 160 + Math.random() * 140;
+          } else if (isBusy) {
+            mv.tx = s.workX; mv.ty = s.workY; mv.timer = 90;
+          } else if (roamMode) {
+            if (Math.random() < 0.45) {
+              mv.tx = s.nx + (Math.random() - 0.5) * 0.035;
+              mv.ty = s.ny + (Math.random() - 0.5) * 0.02;
+            } else {
+              mv.tx = s.nx; mv.ty = s.ny;
+            }
+            mv.timer = 150 + Math.random() * 160;
+          }
+        }
+      });
+
+      if (t % 28 === 0) {
+        STATION_LAYOUT.forEach(s => {
+          const a = data.agents.find(x => x.id === s.id);
+          if (a && (a.state === "working" || a.state === "thinking")) {
+            packets.push({ nx: s.nx, ny: s.ny - 0.04, t: 0, col: a.accent || "#C4FFBD" });
+          }
+        });
+      }
+
+      if (demoMode && t % 125 === 0) {
+        const tasks = {
+          gemini:  ["Balancing 35-min boss curve", "Auditing trailer cold open", "Updated quick reference"],
+          claude:  ["Refactoring combat FSM", "Tuning input buffer timing", "Fixed dash cooldown edge case"],
+          godot:   ["Compiling JoJo ink shader", "Tuning SpringBone cape", "Running Release export"],
+          blender: ["Smoothing hero normals", "Decimating arena props", "Verifying pivot origins"],
+          tripo:   ["Generating boss mask mesh", "Checking poly budget", "Exported clean GLB"],
+          qa:      ["Running audit_zip.py", "PASS: 118 MiB / 512 MiB", "Logged SHA-256 snapshot"]
+        };
+        const ag = data.agents[Math.floor(Math.random() * data.agents.length)];
+        const pool = ["working", "working", "thinking", "done"];
+        ag.state = pool[Math.floor(Math.random() * pool.length)];
+        const list = tasks[ag.id] || ["Working..."];
+        ag.task = list[Math.floor(Math.random() * list.length)];
+        ag.progress = ag.state === "done" ? 100 : 15 + Math.floor(Math.random() * 80);
+        data.boss.message = `${ag.name}: ${ag.task}`;
+        pushFeed(`${ag.name} [${ag.state.toUpperCase()}] ${ag.task}`);
+        if (ag.state === "done") sendToBoss(ag.id);
+        renderSidebar();
+      }
+    }
+
+    function frame() {
+      tickSim();
+      drawBgAndEffects();
+      drawPackets();
+
+      // Depth-sorted character rendering (Boss + all 6 Navis!) — HUD labels drawn cleanly on top!
+      const actors = [{ y: pxY(bossPos.ny), fn: drawBoss }];
+      const labelQueue = [];
+      STATION_LAYOUT.forEach(s => {
+        const a = data.agents.find(x => x.id === s.id);
+        if (a) actors.push({ y: pxY(movers[s.id].ny), fn: () => { const fn = drawNavi(s, a); if (fn) labelQueue.push(fn); } });
+      });
+      actors.sort((a, b) => a.y - b.y);
+      actors.forEach(it => it.fn());
+      labelQueue.forEach(fn => fn());
+
+      if (clearBannerTimer > 0) {
+        clearBannerTimer--;
+        const alpha = Math.min(1, clearBannerTimer / 35);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const bw = Math.min(VW * 0.56, 460), bh = 46;
+        const bx = (VW - bw) / 2, by = VH * 0.11;
+        ctx.fillStyle = "rgba(4,6,6,0.92)";
+        ctx.strokeStyle = "#C4FFBD"; ctx.lineWidth = 2;
+        ctx.shadowBlur = 22; ctx.shadowColor = "#C4FFBD";
+        roundRect(ctx, bx, by, bw, bh, 6, true, true);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#C4FFBD";
+        ctx.font = '800 18px "Cascadia Mono", Consolas, monospace';
+        ctx.textAlign = "center";
+        ctx.fillText("★ STAGE CLEAR · ALL 6 UNITS DONE ★", VW / 2, by + 29);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    function renderSidebar(forceEditor = false) {
+      document.getElementById("boss-name").textContent = data.boss.name;
+      document.getElementById("boss-msg").textContent = data.boss.message;
+
+      const activeCount = data.agents.filter(a => a.state === "working" || a.state === "thinking").length;
+      const allDone = data.agents.length > 0 && data.agents.every(a => a.state === "done");
+      if (allDone && !prevAllDone) {
+        clearBannerTimer = 210;
+        playTone("clear");
+        for (let i = 0; i < 42; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2.0 + Math.random() * 4.5;
+          sparks.push({ x: pxX(0.5), y: pxY(0.32), vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd - 2.2, life: 1.0, col: i % 3 === 0 ? "#FFD84D" : (i % 3 === 1 ? "#C4FFBD" : "#B06CFF") });
+        }
+        pushFeed("★ STAGE CLEAR — All 6 R0X Units complete!");
+      }
+      prevAllDone = allDone;
+      document.getElementById("hdr-active").textContent = `${activeCount}/${data.agents.length}`;
+      const zipEl = document.getElementById("chip-zip");
+      const qaAg = data.agents.find(a => a.id === "qa");
+      if (zipEl && qaAg && /PASS:\s*([\d.]+\s*MB)/i.test(qaAg.task || "")) {
+        zipEl.textContent = `${RegExp.$1} / 512 MB`;
+      }
+      document.getElementById("chip-status").textContent = allDone ? "STAGE CLEAR" : (demoMode ? "DEMO SWARM" : (activeCount > 0 ? "ACTIVE" : "STANDBY"));
+
+      const list = document.getElementById("agent-list");
+      list.innerHTML = "";
+      data.agents.forEach(a => {
+        const accent = a.accent || "#C4FFBD";
+        const barCol = a.state === "error" ? "#FF6B7A" : accent;
+        const row = document.createElement("div");
+        row.className = "agent-row" + (a.id === selectedId ? " selected" : "");
+        row.style.borderLeftColor = barCol;
+        if (a.id === selectedId) {
+          row.style.borderColor = barCol;
+          row.style.boxShadow = `0 0 12px ${barCol}33`;
+        }
+        row.innerHTML = `
+          <img class="agent-thumb" src="assets/brand_${a.id}.png?v=5" alt="${a.name}" />
+          <div style="min-width:0">
+            <div class="agent-top">
+              <span style="color:${accent}">${a.name}</span>
+              <span class="state-pill mono" style="color:${a.state === 'idle' ? '#8C968E' : barCol}; border-color:${a.state === 'idle' ? '#4C5650' : barCol}">${a.state}</span>
+            </div>
+            <div class="agent-task">${a.task || ""}</div>
+            <div class="bar"><i style="width:${a.progress || 0}%; background:${barCol}"></i></div>
+          </div>
+        `;
+        row.onclick = () => { selectedId = a.id; playTone("select"); renderSidebar(true); };
+        list.appendChild(row);
+      });
+
+      // Update Selected Unit Spotlight portrait card color-matched to unit's clothes!
+      const selCard = data.agents.find(a => a.id === selectedId);
+      if (selCard) {
+        const sc = selCard.accent || "#C4FFBD";
+        const sp = document.getElementById("sel-portrait");
+        if (sp) { sp.src = `assets/brand_portrait_${selCard.id}.jpg?v=5`; sp.style.borderColor = sc; }
+        const cardEl = sp ? sp.closest(".boss-card") : null;
+        if (cardEl) { cardEl.style.borderColor = sc; cardEl.style.boxShadow = `0 0 16px ${sc}22`; }
+        const sn = document.getElementById("sel-name");
+        if (sn) { sn.textContent = selCard.name; sn.style.color = sc; }
+        const sr = document.getElementById("sel-role");
+        if (sr) sr.textContent = selCard.role.toUpperCase();
+        const st = document.getElementById("sel-task");
+        if (st) st.textContent = selCard.task || "";
+      }
+
+      // ONLY populate editor inputs when selecting an agent or saving — NEVER on background poll!
+      if (forceEditor) {
+        const sel = data.agents.find(a => a.id === selectedId);
+        if (sel) {
+          document.getElementById("edit-label").textContent = `${sel.name} · ${sel.station}`;
+          document.getElementById("edit-state").value = sel.state;
+          document.getElementById("edit-task").value = sel.task || "";
+          document.getElementById("edit-prog").value = sel.progress || 0;
+          document.getElementById("edit-prog-val").textContent = sel.progress || 0;
+        }
+      }
+    }
+
+    canvas.addEventListener("click", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const nx = (e.clientX - rect.left - RX) / RW;
+      const ny = (e.clientY - rect.top - RY) / RH;
+      for (const s of STATION_LAYOUT) {
+        const mv = movers[s.id];
+        if (Math.hypot(nx - mv.nx, ny - (mv.ny - s.h * 0.4)) < 0.085) {
+          selectedId = s.id;
+          renderSidebar(true);
+          return;
+        }
+      }
+      bossPos.tx = Math.max(0.40, Math.min(0.60, nx));
+      bossPos.ty = Math.max(0.42, Math.min(0.49, ny));
+    });
+
+    document.getElementById("edit-prog").oninput = (e) => {
+      document.getElementById("edit-prog-val").textContent = e.target.value;
+    };
+
+    let savingNow = false;
+    async function pushUpdate(payload) {
+      savingNow = true;
+      const local = data.agents.find(a => a.id === payload.id);
+      if (local) {
+        Object.assign(local, payload);
+        pushFeed(`${local.name} → [${local.state.toUpperCase()}] ${local.task}`);
+        if (payload.state === "done") playTone("done");
+        else if (payload.state === "error") playTone("error");
+        else if (payload.state === "working" || payload.state === "thinking") playTone("work");
+      }
+      renderSidebar(true);
+      const btn = document.getElementById("btn-apply");
+      if (liveConnected) {
+        try {
+          const res = await fetch("/api/agent", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            data = await res.json();
+            lastStatusJson = JSON.stringify(data);
+            btn.textContent = "SAVED ✓";
+            setTimeout(() => btn.textContent = "UPDATE", 1100);
+          }
+        } catch {
+          btn.textContent = "LOCAL ✓";
+          setTimeout(() => btn.textContent = "UPDATE", 1100);
+        }
+      } else {
+        persistLocal();
+        btn.textContent = "SAVED ✓";
+        setTimeout(() => btn.textContent = "UPDATE", 1100);
+      }
+      savingNow = false;
+    }
+
+    document.getElementById("btn-apply").onclick = () => {
+      pushUpdate({
+        id: selectedId,
+        state: document.getElementById("edit-state").value,
+        task: document.getElementById("edit-task").value,
+        progress: Number(document.getElementById("edit-prog").value)
+      });
+    };
+    document.getElementById("btn-report").onclick = () => {
+      sendToBoss(selectedId);
+      const ag = data.agents.find(a => a.id === selectedId);
+      if (ag) {
+        data.boss.message = `${ag.name}: ${ag.task}`;
+        pushFeed(`${ag.name} reported to ${data.boss.name}`);
+        renderSidebar();
+      }
+    };
+    document.getElementById("btn-demo").onclick = (e) => {
+      demoMode = !demoMode;
+      e.target.classList.toggle("active", demoMode);
+      pushFeed(demoMode ? "DEMO SWARM activated" : "DEMO SWARM paused");
+      renderSidebar();
+    };
+    document.getElementById("btn-roam").onclick = (e) => {
+      roamMode = !roamMode;
+      e.target.classList.toggle("active", roamMode);
+    };
+    document.getElementById("btn-sfx").onclick = (e) => {
+      sfxEnabled = !sfxEnabled;
+      e.target.classList.toggle("active", sfxEnabled);
+      e.target.textContent = sfxEnabled ? "🔊 SFX ON" : "🔇 MUTED";
+      if (sfxEnabled) playTone("select");
+    };
+
+    // Dashboard menu wiring
+    const dashMenu = document.getElementById("dash-menu");
+    const dashBtn = document.getElementById("btn-dash");
+    dashBtn.onclick = (e) => {
+      e.stopPropagation();
+      dashMenu.classList.toggle("open");
+      dashBtn.classList.toggle("active", dashMenu.classList.contains("open"));
+    };
+    window.addEventListener("click", (e) => {
+      if (!dashMenu.contains(e.target) && e.target !== dashBtn) {
+        dashMenu.classList.remove("open");
+        dashBtn.classList.remove("active");
+      }
+    });
+    async function setAllAgents(newState, taskText, prog) {
+      for (const a of data.agents) {
+        a.state = newState;
+        a.task = taskText;
+        a.progress = prog;
+        if (liveConnected) {
+          try {
+            await fetch("/api/agent", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: a.id, state: newState, task: taskText, progress: prog })
+            });
+          } catch {}
+        }
+      }
+      if (!liveConnected) persistLocal();
+      pushFeed(`ALL UNITS → [${newState.toUpperCase()}]`);
+      if (newState === "working") playTone("work");
+      else if (newState === "idle") playTone("select");
+      renderSidebar(true);
+      dashMenu.classList.remove("open");
+      dashBtn.classList.remove("active");
+    }
+    document.getElementById("dm-huddle").onclick = () => {
+      STATION_LAYOUT.forEach(s => sendToBoss(s.id));
+      data.boss.message = "All R0X Units — report to the dais!";
+      playTone("select");
+      pushFeed("Boss called an all-hands huddle!");
+      renderSidebar(false);
+      dashMenu.classList.remove("open");
+      dashBtn.classList.remove("active");
+    };
+    document.getElementById("dm-all-work").onclick = () => setAllAgents("working", "Locked in — building...", 45);
+    document.getElementById("dm-all-done").onclick = () => setAllAgents("done", "Mission complete!", 100);
+    document.getElementById("dm-all-idle").onclick = () => setAllAgents("idle", "Standby", 0);
+    document.getElementById("dm-boss-msg").onclick = async () => {
+      const next = prompt("New Head Honcho message:", data.boss.message || "");
+      if (next !== null) {
+        data.boss.message = next.trim() || "Standing by";
+        pushFeed(`Boss: "${data.boss.message}"`);
+        if (liveConnected) {
+          try {
+            await fetch("/api/boss", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ message: data.boss.message })
+            });
+          } catch {}
+        } else {
+          persistLocal();
+        }
+        renderSidebar(false);
+      }
+      dashMenu.classList.remove("open");
+      dashBtn.classList.remove("active");
+    };
+    document.getElementById("dm-toggle-ticker").onclick = () => {
+      const el = document.getElementById("ticker");
+      el.style.display = el.style.display === "none" ? "" : "none";
+      dashMenu.classList.remove("open"); dashBtn.classList.remove("active");
+    };
+    document.getElementById("dm-toggle-hud").onclick = () => {
+      const el = document.getElementById("stage-hud");
+      el.style.display = el.style.display === "none" ? "" : "none";
+      dashMenu.classList.remove("open"); dashBtn.classList.remove("active");
+    };
+    document.getElementById("btn-scan").onclick = (e) => {
+      const el = document.getElementById("scanlines");
+      el.classList.toggle("off");
+      e.target.classList.toggle("active", !el.classList.contains("off"));
+    };
+    function toggleOverlay() {
+      document.getElementById("app").classList.toggle("overlay-mode");
+      setTimeout(resize, 20);
+    }
+    document.getElementById("btn-overlay").onclick = toggleOverlay;
+    window.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.key.toLowerCase() === "f") toggleOverlay();
+    });
+
+    let lastStatusJson = "";
+    async function pollLive() {
+      if (demoMode || savingNow) return;
+      try {
+        const res = await fetch("/api/status", { cache: "no-store" });
+        if (!res.ok) throw new Error("offline");
+        const raw = await res.text();
+        liveConnected = true;
+        document.getElementById("conn-pill").textContent = "LIVE";
+        if (raw === lastStatusJson) return;
+        lastStatusJson = raw;
+        const next = JSON.parse(raw);
+        next.agents.forEach(na => {
+          const prev = data.agents.find(pa => pa.id === na.id);
+          if (prev && prev.state !== "done" && na.state === "done") {
+            sendToBoss(na.id);
+            pushFeed(`${na.name} DONE: ${na.task}`);
+          }
+        });
+        data = next;
+        renderSidebar(false);
+      } catch {
+        liveConnected = false;
+        document.getElementById("conn-pill").textContent = "LOCAL";
+      }
+    }
+
+    renderFeed();
+    renderSidebar(true);
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+    frame();
+    const isLocalHost = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+    if (location.protocol.startsWith("http") && isLocalHost) {
+      pollLive();
+      setInterval(pollLive, 1200);
+    } else {
+      document.getElementById("conn-pill").textContent = "GITHUB";
+    }
+  </script>
+</body>
+</html>

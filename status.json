@@ -1,0 +1,72 @@
+{
+  "studio_name": "R0X STUDi0 HQ",
+  "mode": "live",
+  "boss": {
+    "name": "TRAVRoX",
+    "role": "HEAD HONCHO",
+    "state": "supervising",
+    "message": "Waiting for Jan 1, 2027 \u00b7 12:00 AM CT kickoff"
+  },
+  "agents": [
+    {
+      "id": "gemini",
+      "name": "GEMINI",
+      "role": "Lead Research & Planning",
+      "station": "Research Console",
+      "accent": "#4285F4",
+      "state": "done",
+      "task": "11-chapter guide + cheat sheet ready",
+      "progress": 100
+    },
+    {
+      "id": "claude",
+      "name": "CLAUDE",
+      "role": "Code & Refactoring",
+      "station": "Code Bay",
+      "accent": "#D97757",
+      "state": "idle",
+      "task": "Standby until Jan 1 kickoff",
+      "progress": 0
+    },
+    {
+      "id": "godot",
+      "name": "GODOT 4.8",
+      "role": "Engine & Shaders",
+      "station": "Engine Rig",
+      "accent": "#478CBF",
+      "state": "idle",
+      "task": "Installed \u00b7 install export templates",
+      "progress": 80
+    },
+    {
+      "id": "blender",
+      "name": "BLENDER",
+      "role": "3D Cleanup & Normals",
+      "station": "Mesh Forge",
+      "accent": "#EA7600",
+      "state": "idle",
+      "task": "Plugin ready \u00b7 install desktop + MCP",
+      "progress": 50
+    },
+    {
+      "id": "tripo",
+      "name": "TRIPO 3D",
+      "role": "3D Asset Generator",
+      "station": "Holo Fab",
+      "accent": "#9A6BFF",
+      "state": "idle",
+      "task": "Connected \u00b7 0 credits",
+      "progress": 100
+    },
+    {
+      "id": "qa",
+      "name": "GIT / QA",
+      "role": "Repo, Audio & ZIP Audit",
+      "station": "QA Vault",
+      "accent": "#3FB950",
+      "state": "done",
+      "task": "audit_zip.py + build_and_audit.ps1 ready",
+      "progress": 100
+    }
+  ]
+}
