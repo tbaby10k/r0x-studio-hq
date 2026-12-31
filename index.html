@@ -430,7 +430,7 @@
       img.src = src;
       assets[key] = img;
     }
-    loadImg("bg", "assets/hq_bg_city_color.jpg?v=8");
+    loadImg("bg", "assets/hq_bg_holo.jpg?v=1");
     loadImg("boss", "assets/boss_sprite.png?v=4");
     loadImg("gemini", "assets/brand_gemini.png?v=5");
     loadImg("claude", "assets/brand_claude.png?v=5");
@@ -468,15 +468,15 @@
     window.addEventListener("resize", resize);
     resize();
 
-    // Exact normalized coordinates matching the 6 real curved workstations + raised circular dais in hq_bg.jpg!
-    // Standing beside desk when idle/done/error; smoothly tucked behind workstation when working/thinking!
+    // Exact normalized coordinates matching the 6 glowing floor holo-emitter pads in hq_bg_holo.jpg!
+    // Every R0X Unit stands full-body on their pad with their own floating virtual holo-screen (no desks/keyboards!)
     const STATION_LAYOUT = [
-      { id: "gemini",  nx: 0.365, ny: 0.562, workX: 0.285, workY: 0.548, deskX: 0.285, deskY: 0.542, flip: false, h: 0.175, reportNx: 0.420, reportNy: 0.465 },
-      { id: "claude",  nx: 0.292, ny: 0.668, workX: 0.205, workY: 0.648, deskX: 0.205, deskY: 0.630, flip: false, h: 0.190, reportNx: 0.435, reportNy: 0.485 },
-      { id: "tripo",   nx: 0.238, ny: 0.822, workX: 0.130, workY: 0.768, deskX: 0.130, deskY: 0.742, flip: false, h: 0.205, reportNx: 0.455, reportNy: 0.505 },
-      { id: "godot",   nx: 0.635, ny: 0.562, workX: 0.715, workY: 0.548, deskX: 0.715, deskY: 0.542, flip: true,  h: 0.175, reportNx: 0.580, reportNy: 0.465 },
-      { id: "blender", nx: 0.708, ny: 0.668, workX: 0.795, workY: 0.648, deskX: 0.795, deskY: 0.630, flip: true,  h: 0.190, reportNx: 0.565, reportNy: 0.485 },
-      { id: "qa",      nx: 0.762, ny: 0.822, workX: 0.870, workY: 0.768, deskX: 0.870, deskY: 0.742, flip: true,  h: 0.205, reportNx: 0.545, reportNy: 0.505 }
+      { id: "gemini",  nx: 0.285, ny: 0.592, workX: 0.285, workY: 0.592, scrX: 0.368, scrY: 0.470, scrW: 0.064, scrH: 0.080, flip: false, h: 0.185, reportNx: 0.420, reportNy: 0.468 },
+      { id: "claude",  nx: 0.212, ny: 0.715, workX: 0.212, workY: 0.715, scrX: 0.308, scrY: 0.648, scrW: 0.066, scrH: 0.080, flip: false, h: 0.200, reportNx: 0.435, reportNy: 0.488 },
+      { id: "tripo",   nx: 0.132, ny: 0.868, workX: 0.132, workY: 0.868, scrX: 0.238, scrY: 0.816, scrW: 0.068, scrH: 0.082, flip: false, h: 0.215, reportNx: 0.455, reportNy: 0.508 },
+      { id: "godot",   nx: 0.715, ny: 0.592, workX: 0.715, workY: 0.592, scrX: 0.632, scrY: 0.470, scrW: 0.064, scrH: 0.080, flip: true,  h: 0.185, reportNx: 0.580, reportNy: 0.468 },
+      { id: "blender", nx: 0.788, ny: 0.715, workX: 0.788, workY: 0.715, scrX: 0.692, scrY: 0.648, scrW: 0.066, scrH: 0.080, flip: true,  h: 0.200, reportNx: 0.565, reportNy: 0.488 },
+      { id: "qa",      nx: 0.868, ny: 0.868, workX: 0.868, workY: 0.868, scrX: 0.762, scrY: 0.816, scrW: 0.068, scrH: 0.082, flip: true,  h: 0.215, reportNx: 0.545, reportNy: 0.508 }
     ];
 
     const BOSS_HOME = { nx: 0.500, ny: 0.448 };
@@ -673,21 +673,182 @@
       if (stroke) c.stroke();
     }
 
-    // Stamp TRAVRoX's circular shoulder-emblem logo onto the back of each wireless PC monitor!
-    function drawShoulderLogoOnDesk(s) {
-      const cx = pxX(s.deskX);
-      const cy = pxY(s.deskY);
-      const r = Math.max(5.5, RH * 0.0115);
+    // Draw sleek floating translucent VIRTUAL HOLO-SCREEN right beside each unit (zero keyboards/desks!)
+    function drawVirtualScreen(s, agent) {
+      if (!agent) return;
+      const busy = agent.state === "working" || agent.state === "thinking";
+      const isErr = agent.state === "error";
+      const isDone = agent.state === "done";
+      const isSel = selectedId === agent.id;
+      const acc = isErr ? "#FF6B7A" : (agent.accent || "#C4FFBD");
+      const floatY = Math.sin(t * (busy ? 0.09 : 0.045) + s.nx * 14) * (RH * (busy ? 0.006 : 0.003));
+      const scale = busy ? 1.07 : (isSel ? 1.04 : 0.94);
+
+      const padX = pxX(s.nx), padY = pxY(s.ny);
+      const sx = pxX(s.scrX), sy = pxY(s.scrY) + floatY;
+      const sw = RW * s.scrW * scale;
+      const sh = RH * s.scrH * scale;
+      const alpha = busy ? 0.96 : (isErr ? 0.95 : (isDone ? 0.88 : (isSel ? 0.82 : 0.52)));
+
       ctx.save();
-      ctx.translate(cx, cy);
-      ctx.fillStyle = "#060809";
-      ctx.beginPath(); ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#F7FAF7"; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = "#C4FFBD"; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.64, 0, Math.PI * 2); ctx.stroke();
-      // Diagonal slash inside the shoulder emblem
-      ctx.beginPath(); ctx.moveTo(-r * 0.36, r * 0.36); ctx.lineTo(r * 0.36, -r * 0.36); ctx.stroke();
+
+      // Soft angled holo-projection beam rising from the circular floor emitter pad to the virtual screen!
+      const beamAlpha = busy ? 0.22 : (isSel ? 0.14 : 0.07);
+      const bg = ctx.createLinearGradient(padX, padY, sx, sy);
+      bg.addColorStop(0, `${acc}55`);
+      bg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = beamAlpha * 2.5;
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.moveTo(padX - RW * 0.022, padY);
+      ctx.lineTo(sx - sw * 0.45, sy + sh * 0.45);
+      ctx.lineTo(sx + sw * 0.45, sy + sh * 0.45);
+      ctx.lineTo(padX + RW * 0.022, padY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle perspective skew so left screens angle slightly toward center Boss & right screens mirror!
+      ctx.globalAlpha = alpha;
+      ctx.translate(sx, sy);
+      ctx.transform(1, s.flip ? 0.075 : -0.075, 0, 1, 0, 0);
+
+      // Glass holo backing + crisp glowing frame
+      ctx.shadowBlur = (busy || isErr || isSel) ? 16 : 6;
+      ctx.shadowColor = acc;
+      ctx.fillStyle = "rgba(4, 10, 14, 0.72)";
+      ctx.strokeStyle = acc;
+      ctx.lineWidth = (busy || isSel) ? 1.8 : 1.1;
+      roundRect(ctx, -sw / 2, -sh / 2, sw, sh, 5, true, true);
+      ctx.shadowBlur = 0;
+
+      // Subtle scanline shimmer inside virtual glass
+      ctx.save();
+      ctx.beginPath();
+      roundRect(ctx, -sw / 2 + 1, -sh / 2 + 1, sw - 2, sh - 2, 4, false, false);
+      ctx.clip();
+      ctx.fillStyle = acc;
+      ctx.globalAlpha = 0.08;
+      for (let yy = -sh / 2; yy < sh / 2; yy += 5) {
+        ctx.fillRect(-sw / 2, yy, sw, 1);
+      }
+      // Animated holo sweep bar when busy
+      if (busy) {
+        const sweepY = -sh / 2 + ((t * 1.4 + s.nx * 90) % sh);
+        ctx.globalAlpha = 0.22;
+        ctx.fillRect(-sw / 2, sweepY, sw, 5);
+      }
+      ctx.restore();
+
+      // Corner bracket ticks (like Mega Man Battle Network holo-panels)
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.lineWidth = 1.4;
+      const cLen = 7;
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([dx,dy]) => {
+        ctx.beginPath();
+        ctx.moveTo(dx * sw/2, dy * (sh/2 - cLen));
+        ctx.lineTo(dx * sw/2, dy * sh/2);
+        ctx.lineTo(dx * (sw/2 - cLen), dy * sh/2);
+        ctx.stroke();
+      });
+
+      // Tiny header bar inside holo-screen
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = acc;
+      ctx.fillRect(-sw / 2 + 5, -sh / 2 + 5, sw - 10, 3);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = 'bold 7.5px "Cascadia Mono", Consolas, monospace';
+      ctx.textAlign = "left";
+      ctx.fillText(s.id.toUpperCase(), -sw / 2 + 6, -sh / 2 + 16);
+
+      // Unique live holographic content per unit!
+      const speed = busy ? 1.0 : 0.15;
+      ctx.strokeStyle = acc; ctx.fillStyle = acc;
+      if (s.id === "gemini") {
+        // Multi-color node graph & research cards (Google 4-color accents!)
+        const cols = ["#4285F4", "#EA4335", "#FBBC05", "#34A853"];
+        const pts = [[-sw*0.24, sh*0.02], [0, -sh*0.10], [sw*0.22, sh*0.04], [-sw*0.05, sh*0.20]];
+        ctx.lineWidth = 1.1; ctx.strokeStyle = "rgba(247,250,247,0.5)";
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]);
+        ctx.lineTo(pts[2][0], pts[2][1]); ctx.lineTo(pts[3][0], pts[3][1]); ctx.lineTo(pts[0][0], pts[0][1]);
+        ctx.stroke();
+        pts.forEach((p, idx) => {
+          const r = 3.2 + Math.sin(t * 0.12 * speed + idx * 1.4) * (busy ? 1.2 : 0.2);
+          ctx.fillStyle = cols[idx];
+          ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (s.id === "claude") {
+        // Scrolling code lines & blinking cursor
+        const rowCnt = 5;
+        for (let i = 0; i < rowCnt; i++) {
+          const shift = ((Math.floor(t * 0.12 * speed) + i * 3) % 5) * 0.08;
+          const indent = (i % 3 === 1 ? sw * 0.10 : 0);
+          const lw = Math.max(8, (sw * 0.56 - indent) * (0.45 + ((i * 37 + Math.floor(t * 0.08 * speed)) % 55) / 100));
+          ctx.fillStyle = i % 2 === 0 ? "#D97757" : "rgba(247,250,247,0.65)";
+          ctx.fillRect(-sw * 0.36 + indent, -sh * 0.12 + i * (sh * 0.115), lw, 3);
+        }
+      } else if (s.id === "godot") {
+        // Rotating wireframe cube viewport + axis gizmo
+        const a = t * 0.04 * speed + 0.5;
+        const r = Math.min(sw, sh) * 0.24;
+        const verts = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(([x,y,z]) => {
+          const rx = x * Math.cos(a) - z * Math.sin(a);
+          const rz = x * Math.sin(a) + z * Math.cos(a);
+          const ry = y * Math.cos(a*0.6) - rz * Math.sin(a*0.6);
+          return [rx * r, ry * r + sh * 0.08];
+        });
+        ctx.strokeStyle = "#478CBF"; ctx.lineWidth = 1.25;
+        [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([i,j]) => {
+          ctx.beginPath(); ctx.moveTo(verts[i][0], verts[i][1]); ctx.lineTo(verts[j][0], verts[j][1]); ctx.stroke();
+        });
+      } else if (s.id === "blender") {
+        // Spinning 3D octahedron mesh forge!
+        const a = t * 0.045 * speed + 1.1;
+        const r = Math.min(sw, sh) * 0.28;
+        const ring = [0,1,2,3].map(k => {
+          const th = a + k * Math.PI / 2;
+          return [Math.cos(th) * r, Math.sin(th) * r * 0.36 + sh * 0.08];
+        });
+        const top = [0, sh * 0.08 - r * 0.92], bot = [0, sh * 0.08 + r * 0.92];
+        ctx.strokeStyle = "#EA7600"; ctx.lineWidth = 1.25;
+        for (let k = 0; k < 4; k++) {
+          const n = (k + 1) % 4;
+          ctx.beginPath();
+          ctx.moveTo(ring[k][0], ring[k][1]); ctx.lineTo(ring[n][0], ring[n][1]);
+          ctx.moveTo(top[0], top[1]); ctx.lineTo(ring[k][0], ring[k][1]);
+          ctx.moveTo(bot[0], bot[1]); ctx.lineTo(ring[k][0], ring[k][1]);
+          ctx.stroke();
+        }
+      } else if (s.id === "tripo") {
+        // Floating holographic diamond crystal on turntable beam!
+        const cy = sh * 0.09 + Math.sin(t * 0.08 * speed) * 2.5;
+        const r = Math.min(sw, sh) * 0.22;
+        ctx.strokeStyle = "#9A6BFF"; ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(0, cy - r); ctx.lineTo(r * 0.78, cy); ctx.lineTo(0, cy + r); ctx.lineTo(-r * 0.78, cy); ctx.closePath();
+        ctx.stroke();
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.beginPath(); ctx.ellipse(0, cy + r * 0.95, r * 0.9, r * 0.26, 0, 0, Math.PI * 2); ctx.stroke();
+      } else if (s.id === "qa") {
+        // Git branch graph + pass dots!
+        ctx.strokeStyle = "#3FB950"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(-sw*0.26, -sh*0.04); ctx.lineTo(sw*0.26, -sh*0.04); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-sw*0.12, -sh*0.04); ctx.lineTo(0, sh*0.18); ctx.lineTo(sw*0.22, sh*0.18); ctx.stroke();
+        [[-sw*0.26,-sh*0.04],[-sw*0.04,-sh*0.04],[sw*0.18,-sh*0.04],[0,sh*0.18],[sw*0.22,sh*0.18]].forEach(([x,y],i) => {
+          ctx.fillStyle = (i === 4 && busy) ? "#FFFFFF" : "#3FB950";
+          ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      // Status badge inside bottom-right of virtual screen
+      if (isDone || isErr) {
+        ctx.fillStyle = isErr ? "#FF6B7A" : "#C4FFBD";
+        ctx.font = 'bold 9px "Cascadia Mono", Consolas, monospace';
+        ctx.textAlign = "right";
+        ctx.fillText(isErr ? "!" : "✓", sw / 2 - 5, -sh / 2 + 16);
+      }
+
       ctx.restore();
     }
 
@@ -770,32 +931,10 @@
       // Boss Dais shoulder emblem logo right underneath TRAVRoX's boots!
       drawBossDaisLogo();
 
-      // Shoulder emblem logo + live animated screen glow on every wireless console!
+      // Project sleek translucent floating VIRTUAL HOLO-SCREENS (zero desks/keyboards!)
       STATION_LAYOUT.forEach(s => {
-        drawShoulderLogoOnDesk(s);
         const a = data.agents.find(x => x.id === s.id);
-        if (!a) return;
-        const mx = pxX(s.deskX);
-        const my = pxY(s.deskY) - RH * 0.025;
-        const acc = a.accent || "#C4FFBD";
-        const busy = a.state === "working" || a.state === "thinking";
-        ctx.save();
-        ctx.fillStyle = acc;
-        ctx.globalAlpha = busy ? (0.16 + Math.sin(t * 0.25 + s.nx * 10) * 0.08) : 0.04;
-        ctx.beginPath(); ctx.ellipse(mx, my, RW * 0.032, RH * 0.022, 0, 0, Math.PI * 2); ctx.fill();
-        if (busy) {
-          ctx.globalAlpha = 0.85;
-          ctx.strokeStyle = acc; ctx.lineWidth = 1.4;
-          const sw = RW * 0.018;
-          for (let i = 0; i < 3; i++) {
-            const len = ((Math.floor(t / 6) * 5 + i * 7) % 100) / 100;
-            ctx.beginPath();
-            ctx.moveTo(mx - sw * 0.5, my - 4 + i * 4);
-            ctx.lineTo(mx - sw * 0.5 + sw * (0.35 + len * 0.65), my - 4 + i * 4);
-            ctx.stroke();
-          }
-        }
-        ctx.restore();
+        drawVirtualScreen(s, a);
       });
 
       // Stage-clear spark particles
@@ -944,9 +1083,8 @@
       ctx.beginPath(); ctx.ellipse(x, y + 2, drawW * 0.52, RH * 0.022, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
 
-      // High-res downscaled sprite — clips lower legs neatly when seated/working at desk!
+      // High-res full-body downscaled sprite standing cleanly on holo-pad (never waist-cropped behind desks!)
       if (img && img.complete && img.naturalWidth > 0) {
-        const seatedAtDesk = (working || thinking) && mv.mode !== "report";
         ctx.save();
         ctx.translate(x, y + bob);
         const faceLeft = (mv.mode === "report") ? (mv.nx > bossPos.nx) : (s.flip);
@@ -955,14 +1093,7 @@
           ctx.shadowBlur = agent.state === "error" ? 16 : 13;
           ctx.shadowColor = activeCol;
         }
-        if (seatedAtDesk) {
-          // Crop below waist cleanly so they appear seated behind the wireless console!
-          const srcH = img.naturalHeight * 0.60;
-          const drawH = targetH * 0.60;
-          ctx.drawImage(img, 0, 0, img.naturalWidth, srcH, -drawW / 2, -drawH - RH * 0.015, drawW, drawH);
-        } else {
-          ctx.drawImage(img, -drawW / 2, -targetH, drawW, targetH);
-        }
+        ctx.drawImage(img, -drawW / 2, -targetH, drawW, targetH);
         ctx.restore();
       }
 
@@ -983,22 +1114,19 @@
         ctx.fillRect(x - nw / 2 + 6, y + 22, Math.round((nw - 12) * (agent.progress || 0) / 100), 3);
 
         if (agent.state !== "idle" || isSel) {
-          const msg = (agent.task || agent.state).slice(0, 22);
-          ctx.font = '600 10px "Segoe UI", sans-serif';
-          const bw = ctx.measureText(msg).width + 16;
-          const by = (s.id === "qa" || s.id === "tripo")
-            ? y - targetH * 0.42 + bob
-            : Math.max(10, y - targetH - 22 + bob);
-          const bx = (s.id === "qa")
-            ? Math.max(8, x - drawW * 0.65 - bw)
-            : (s.id === "tripo"
-              ? Math.min(VW - bw - 8, x + drawW * 0.65)
-              : Math.max(8, Math.min(VW - bw - 8, x - bw / 2)));
-          ctx.fillStyle = "rgba(4,5,6,0.94)";
-          ctx.strokeStyle = activeCol; ctx.lineWidth = 1.4;
-          roundRect(ctx, bx, by, bw, 19, 4, true, true);
+          const raw = String(agent.task || agent.state);
+          const msg = raw.length > 20 ? raw.slice(0, 19).trimEnd() + "…" : raw;
+          ctx.font = '600 9.5px "Segoe UI", sans-serif';
+          const bw = ctx.measureText(msg).width + 14;
+          const scx = pxX(s.scrX);
+          const scy = pxY(s.scrY) + RH * s.scrH * 0.54 + 5;
+          const bx = Math.max(8, Math.min(VW - bw - 8, scx - bw / 2));
+          const by = Math.max(10, Math.min(VH - 28, scy));
+          ctx.fillStyle = "rgba(4,5,6,0.92)";
+          ctx.strokeStyle = activeCol; ctx.lineWidth = 1.25;
+          roundRect(ctx, bx, by, bw, 17, 4, true, true);
           ctx.fillStyle = "#F7FAF7";
-          ctx.fillText(msg, bx + bw / 2, by + 13);
+          ctx.fillText(msg, bx + bw / 2, by + 11.8);
         }
       };
     }
@@ -1344,7 +1472,7 @@
       dashMenu.classList.remove("open");
       dashBtn.classList.remove("active");
     };
-    document.getElementById("dm-all-work").onclick = () => setAllAgents("working", "Locked in — building...", 45);
+    document.getElementById("dm-all-work").onclick = () => setAllAgents("working", "Building active…", 45);
     document.getElementById("dm-all-done").onclick = () => setAllAgents("done", "Mission complete!", 100);
     document.getElementById("dm-all-idle").onclick = () => setAllAgents("idle", "Standby", 0);
     document.getElementById("dm-boss-msg").onclick = async () => {
